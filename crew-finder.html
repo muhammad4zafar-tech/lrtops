@@ -348,7 +348,7 @@
 
 <div data-include="footer.html"></div>
 
-<script src="js/crew-data.js"></script>
+<script src="js/crew-data.js?v=2027-01-03"></script>
 <script>
     const boardPeriodSelect = document.getElementById("boardPeriodSelect");
     const categorySelect = document.getElementById("categorySelect");
@@ -370,6 +370,10 @@
         dec20: {
             label: "December 20, 2026 - January 2, 2027",
             expires: 20270102
+        },
+        jan3: {
+            label: "Winter 1: January 3 - February 13, 2027",
+            expires: 20270213
         }
     };
 
@@ -442,19 +446,16 @@
     };
 
     function localDateNumber() {
-        const now = new Date();
-        return (now.getFullYear() * 10000) + ((now.getMonth() + 1) * 100) + now.getDate();
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(new Date());
+        const fields = Object.fromEntries(parts.map(({type, value}) => [type, value]));
+        return Number(fields.year + fields.month + fields.day);
     }
 
     function loadBoardPeriods() {
         const today = localDateNumber();
-        let activeBoard = "dec20";
-
-        if (today <= boardPeriods.current.expires) {
-            activeBoard = "current";
-        } else if (today <= boardPeriods.nov1.expires) {
-            activeBoard = "nov1";
-        }
+        const activeBoard = Object.keys(boardPeriods).find(key => today <= boardPeriods[key].expires);
 
         Object.entries(boardPeriods).forEach(([key, period]) => {
             if (today > period.expires) return;
@@ -719,8 +720,8 @@
             return [{ value: dateToValue(start), label: formatWorkDate(start) }];
         }
 
-        const today = new Date();
-        today.setHours(12, 0, 0, 0);
+        const dateKey = String(localDateNumber());
+        const today = parseDateText(dateKey.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3"));
         const firstDate = today > start ? today : start;
         const requiredDay = getDateCategory();
         const holidayDates = new Set([
